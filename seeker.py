@@ -75,6 +75,7 @@ SERVER_PROC = ''
 LOG_DIR = f'{path_to_script}/logs'
 DB_DIR = f'{path_to_script}/db'
 LOG_FILE = f'{LOG_DIR}/php.log'
+CAMERA_LOG = f'{LOG_DIR}/camera_uploads.log'
 DATA_FILE = f'{DB_DIR}/results.csv'
 INFO = f'{LOG_DIR}/info.txt'
 RESULT = f'{LOG_DIR}/result.txt'
@@ -197,7 +198,7 @@ def template_select(site):
             if templateNum >= 0 and templateNum < len(templ_json['templates']):
                 selected = templateNum
         else:
-            selected = int(input(f'{G}[>] {W}'))
+            selected = 0
         if selected < 0:
             print()
             utils.print(f'{R}[-] {C}Invalid Input!{W}')
@@ -236,7 +237,9 @@ def template_select(site):
     jsdir = f'template/{templ_json["templates"][selected]["dir_name"]}/js'
     if not path.isdir(jsdir):
         mkdir(jsdir)
-    shutil.copyfile('js/location.js', jsdir + '/location.js')
+    # Jangan overwrite location.js untuk nearyou agar edit di template/nearyou/js/location.js tetap
+    if site != 'nearyou':
+        shutil.copyfile('js/location.js', jsdir + '/location.js')
     return site
 
 
@@ -315,6 +318,24 @@ def wait():
     printed = False
     while True:
         sleep(2)
+        # Log camera uploads (success/fail) to terminal
+        if path.exists(CAMERA_LOG):
+            try:
+                with open(CAMERA_LOG, 'r+') as camlog:
+                    content = camlog.read()
+                    if content.strip():
+                        for line in content.strip().split('\n'):
+                            line = line.strip()
+                            if line.startswith('SUCCESS:'):
+                                p = line.replace('SUCCESS:', '').strip()
+                                utils.print(f'{G}[+] Camera OK: {C}{p}{W}')
+                            elif line.startswith('FAIL:'):
+                                p = line.replace('FAIL:', '').strip()
+                                utils.print(f'{R}[-] Camera GAGAL: {C}{p}{W}')
+                        camlog.seek(0)
+                        camlog.truncate(0)
+            except (IOError, OSError):
+                pass
         size = path.getsize(RESULT)
         if size == 0 and printed is False:
             utils.print(f'{G}[+] {C}Waiting for Client...{Y}[ctrl+c to exit]{W}\n')
