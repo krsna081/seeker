@@ -198,8 +198,11 @@ def template_select(site):
             if templateNum >= 0 and templateNum < len(templ_json['templates']):
                 selected = templateNum
         else:
-            selected = 0
-        if selected < 0:
+            # Run biasa: minta user pilih (jangan auto 0)
+            choice = input(f'{G}[?] Pilih template (0-{len(templ_json["templates"]) - 1}) : {W}').strip()
+            if choice.isdigit():
+                selected = int(choice)
+        if selected < 0 or selected >= len(templ_json['templates']):
             print()
             utils.print(f'{R}[-] {C}Invalid Input!{W}')
             sys.exit()
